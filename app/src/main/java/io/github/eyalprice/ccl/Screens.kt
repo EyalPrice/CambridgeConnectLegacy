@@ -394,14 +394,16 @@ private fun PresetList(st: StereoState, vm: StereoViewModel, onPlaying: () -> Un
                     Text(tx("url_help"), color = C.Muted, fontSize = 12.sp)
                 }
             },
-            confirmButton = { TextButton(onClick = {
-                if (old != null) confirm = true else { urlFor = null; vm.addPresetByUrl(n, name.trim(), url.trim()) }
-            }, enabled = valid) { Text(tx("save")) } },
-            dismissButton = {
-                Row {
+            // One full-width row: "Test station" on the start side, away from Cancel and Save.
+            confirmButton = {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     // Plays the address without saving, so it can be checked first.
                     TextButton(onClick = { vm.testStreamUrl(url.trim()) }, enabled = valid) { Text(tx("test_station")) }
+                    Spacer(Modifier.weight(1f))
                     TextButton(onClick = { urlFor = null }) { Text(tx("cancel")) }
+                    TextButton(onClick = {
+                        if (old != null) confirm = true else { urlFor = null; vm.addPresetByUrl(n, name.trim(), url.trim()) }
+                    }, enabled = valid) { Text(tx("save")) }
                 }
             })
     }
