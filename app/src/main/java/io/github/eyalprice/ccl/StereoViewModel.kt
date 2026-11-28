@@ -800,6 +800,36 @@ class StereoViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /**
+     * Plays a stream address without saving it, through the stereo's standard UPnP player
+     * (SetAVTransportURI + Play), so the user can check it before saving a preset.
+     */
+    fun testStreamUrl(url: String) {
+        if (moving) { toast(tx("busy_moving")); return }
+        moving = true
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                setBusy { tx("testing") }
+                val set = callBlocking("SetAVTransportURI", "CurrentURI" to url, "CurrentURIMetaData" to "", timeoutMs = 15000)
+                log("Test URL: SetAVTransportURI → ${if (set?.ok() == true) "OK" else "failed"}")
+                if (set == null || !set.ok()) { toast(tx("test_unsupported")); return@launch }
+                callBlocking("Play", "Speed" to "1", timeoutMs = 15000)
+                var playing = false
+                for (i in 0 until 15) {
+                    delay(1000)
+                    val st = callBlocking("GetTransportInfo")?.out?.get("CurrentTransportState")
+                    if (st.equals("PLAYING", true)) { playing = true; break }
+                }
+                log("Test URL: ${if (playing) "plays" else "did not start"}")
+                toast(tx(if (playing) "test_ok" else "test_fail"))
+            } finally {
+                refreshOnce()
+                moving = false
+                setBusy(null)
+            }
+        }
+    }
+
     /** Swaps presets [a] and [b] through an empty slot: a → spare, b → a, spare → b. */
     fun swapPresets(a: Int, b: Int) {
         if (moving) { toast(tx("busy_moving")); return }
